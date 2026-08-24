@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>MateMate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sky-top:#bfe9ff;
+    --sky-bottom:#eaf7ff;
+    --river:#3fa9e0;
+    --river-dark:#2c86bb;
+    --river-light:#7dc8ee;
+    --grass:#7cc576;
+    --grass-dark:#5aa652;
+    --wood:#c68a54;
+    --wood-dark:#9c6435;
+    --wood-light:#e0ac74;
+    --sun:#ffd166;
+    --coral:#ff6f61;
+    --success:#43b264;
+    --ink:#1f3a5f;
+    --ink-soft:#3d5878;
+    --card:#ffffff;
+    --card-shadow: 0 10px 28px rgba(31,58,95,0.18);
+    --radius-lg: 28px;
+    --radius-md: 18px;
+    font-size: 18px;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    margin:0; padding:0; height:100%;
+    font-family:'Nunito', sans-serif;
+    color:var(--ink);
+    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 55%, var(--sky-bottom) 100%);
+    overflow-x:hidden;
+  }
+
+  h1,h2,h3, .display{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700;
+    margin:0;
+  }
+
+  button{
+    font-family:'Nunito', sans-serif;
+    cursor:pointer;
+    border:none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:focus-visible, .clickable:focus-visible{
+    outline: 4px solid #1f3a5f;
+    outline-offset: 3px;
+  }
+
+  #app{
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding: 18px 16px 40px;
+    position:relative;
+  }
+
+  .screen{
+    width:100%;
+    max-width: 720px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap: 18px;
+  }
+  .hidden{ display:none !important; }
+
+  /* ---------- Sun / clouds decoration ---------- */
+  .sun{
+    position:fixed;
+    top: 22px; right: 26px;
+    width: 64px; height:64px;
+    background: var(--sun);
+    border-radius:50%;
+    box-shadow: 0 0 0 10px rgba(255,209,102,0.35);
+    z-index:0;
+  }
+  .cloud{
+    position:fixed;
+    background:#ffffff;
+    border-radius: 50px;
+    opacity:0.9;
+    z-index:0;
+  }
+  .cloud::before, .cloud::after{
+    content:"";
+    position:absolute;
+    background:#ffffff;
+    border-radius:50%;
+  }
+  .cloud1{ width:70px; height:26px; top:60px; left:8%; }
+  .cloud1::before{ width:38px; height:38px; top:-18px; left:8px; }
+  .cloud1::after{ width:28px; height:28px; top:-12px; left:38px; }
+  .cloud2{ width:56px; height:20px; top:130px; right:12%; }
+  .cloud2::before{ width:30px; height:30px; top:-14px; left:6px; }
+  .cloud2::after{ width:22px; height:22px; top:-9px; left:28px; }
+
+  /* ---------- Top bar (game screen) ---------- */
+  .topbar{
+    width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    z-index:2;
+  }
+  .pill{
+    background:var(--card);
+    border-radius: 999px;
+    padding: 8px 16px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    box-shadow: var(--card-shadow);
+    font-weight:800;
+    font-size: 1rem;
+  }
+  .hearts{ display:flex; gap:4px; font-size:1.3rem; letter-spacing:2px; }
+  .heart-empty{ opacity:0.25; filter:grayscale(1); }
+  .icon-btn{
+    background:var(--card);
+    width:52px; height:52px;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.5rem;
+    box-shadow: var(--card-shadow);
+  }
+  .icon-btn:active{ transform: scale(0.92); }
+
+  /* ---------- Card ---------- */
+  .card{
+    background: var(--card);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--card-shadow);
+    padding: 28px 24px;
+    width:100%;
+    text-align:center;
+  }
+
+  /* ---------- Start screen ---------- */
+  .title-wrap{ text-align:center; margin-top: 6px; }
+  .logo-line{
+    display:flex; align-items:center; justify-content:center; gap:14px;
+  }
+  .display.title{
+    font-size: 3rem;
+    color: var(--river-dark);
+    text-shadow: 3px 3px 0 var(--sun);
+  }
+  .subtitle{
+    font-weight:800;
+    color: var(--ink-soft);
+    font-size: 1.15rem;
+    margin-top:6px;
+  }
+  .bear-hero{
+    font-size: 5.5rem;
+    margin: 6px 0;
+    animation: bob 2.6s ease-in-out infinite;
+  }
+  @keyframes bob{
+    0%,100%{ transform: translateY(0) }
+    50%{ transform: translateY(-10px) }
+  }
+  .story-text{
+    font-size:1.05rem;
+    font-weight:700;
+    color: var(--ink-soft);
+    line-height:1.5;
+    max-width: 520px;
+  }
+  .big-btn{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700;
+    font-size: 1.4rem;
+    color:#fff;
+    background: linear-gradient(180deg, var(--success), #379454);
+    padding: 18px 44px;
+    border-radius: 999px;
+    box-shadow: 0 8px 0 #2c7a41, var(--card-shadow);
+    transition: transform .08s ease;
+  }
+  .big-btn:active{ transform: translateY(6px); box-shadow: 0 2px 0 #2c7a41; }
+
+  .ghost-btn{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:600;
+    font-size: 1rem;
+    color: var(--ink-soft);
+    background: transparent;
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: 2.5px solid #d6e3ee;
+  }
+  .ghost-btn:active{ transform: scale(0.96); }
+
+  .round-badge{
+    font-weight:800;
+    color: var(--river-dark);
+    background: #eaf6ff;
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-size:0.95rem;
+  }
+
+  /* ---------- Bridge scene ---------- */
+  .scene{
+    width:100%;
+    border-radius: var(--radius-lg);
+    overflow:hidden;
+    box-shadow: var(--card-shadow);
+    position:relative;
+    background: linear-gradient(180deg, #bfe9ff 0%, #bfe9ff 38%, var(--river-light) 38%, var(--river) 70%, var(--river-dark) 100%);
+  }
+  .shore{
+    position:absolute;
+    top:38%; bottom:0;
+    width: 15%;
+    background: var(--grass);
+    z-index:1;
+  }
+  .shore::after{
+    content:"";
+    position:absolute; top:-10px; left:0; right:0; height:14px;
+    background: var(--grass-dark);
+    border-radius: 0 0 8px 8px;
+  }
+  .shore.left{ left:0; border-radius: 0 0 0 0; }
+  .shore.right{ right:0; }
+  .shore-emoji{
+    position:absolute;
+    top: 30%;
+    font-size: 2.1rem;
+    transform: translateX(-50%);
+  }
+  .shore.left .shore-emoji{ left:50%; }
+  .shore.right .shore-emoji{ left:50%; }
+
+  .bridge-rail{
+    position:absolute;
+    left:15%; right:15%;
+    top: 47%;
+    height: 10px;
+    background: var(--wood-dark);
+    border-radius:6px;
+    z-index:2;
+  }
+
+  .planks{
+    position:absolute;
+    left:15%; right:15%;
+    top: 50%;
+    height: 46px;
+    display:flex;
+    z-index:2;
+  }
+  .plank{
+    flex:1;
+    margin: 0 2px;
+    background: linear-gradient(180deg, var(--wood-light), var(--wood));
+    border: 2px solid var(--wood-dark);
+    border-radius: 5px;
+    display:flex; align-items:flex-end; justify-content:center;
+    padding-bottom:3px;
+    transition: background .35s ease, transform .3s ease;
+  }
+  .plank.done{
+    background: linear-gradient(180deg, #ffe38a, var(--sun));
+  }
+  .plank .mark{ font-size:0.8rem; opacity:0; transition:opacity .3s ease; }
+  .plank.done .mark{ opacity:1; }
+
+  .character{
+    position:absolute;
+    top: 20%;
+    font-size: 2.6rem;
+    transform: translate(-50%, 0);
+    transition: left .55s cubic-bezier(.34,1.56,.64,1);
+    z-index:3;
+    filter: drop-shadow(0 6px 4px rgba(0,0,0,0.25));
+  }
+  .character.happy{ animation: hop .5s ease; }
+  @keyframes hop{
+    0%{ transform: translate(-50%,0) scale(1); }
+    40%{ transform: translate(-50%,-26px) scale(1.08); }
+    100%{ transform: translate(-50%,0) scale(1); }
+  }
+  .character.sad{ animation: wobble .4s ease; }
+  @keyframes wobble{
+    0%,100%{ transform: translate(-50%,0) rotate(0); }
+    25%{ transform: translate(-50%,0) rotate(-9deg); }
+    75%{ transform: translate(-50%,0) rotate(9deg); }
+  }
+
+  .river-wave{
+    position:absolute; left:15%; right:15%; top:70%; bottom:0;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,0.18) 0 18px, transparent 18px 40px);
+    z-index:1;
+    animation: flow 3s linear infinite;
+  }
+  @keyframes flow{ from{ background-position-x:0;} to{ background-position-x:40px; } }
+
+  .scene-inner{ height: 220px; }
+
+  /* ---------- Question panel ---------- */
+  .q-progress{
+    font-weight:800;
+    color: var(--ink-soft);
+    font-size:1rem;
+  }
+  .q-prompt{
+    font-family:'Baloo 2', sans-serif;
+    font-size:1.5rem;
+    color: var(--ink);
+    margin: 6px 0 14px;
+  }
+  .objects-box{
+    background: #f4faff;
+    border: 2.5px dashed #bfe0f6;
+    border-radius: var(--radius-md);
+    padding: 16px 10px;
+    display:flex;
+    flex-wrap:wrap;
+    gap: 10px;
+    justify-content:center;
+    align-items:center;
+    min-height: 90px;
+    margin-bottom: 18px;
+  }
+  .obj{
+    font-size: 2.3rem;
+    line-height:1;
+    animation: pop .35s ease backwards;
+  }
+  @keyframes pop{
+    from{ transform: scale(0); opacity:0; }
+    to{ transform: scale(1); opacity:1; }
+  }
+
+  .answers{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .ans-btn{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700;
+    font-size: 2rem;
+    color: var(--ink);
+    background: #f4faff;
+    border: 3px solid #cfe6f7;
+    border-radius: var(--radius-md);
+    padding: 16px 0;
+    min-height: 78px;
+    transition: transform .08s ease, background .2s ease, border-color .2s ease;
+  }
+  .ans-btn:active{ transform: scale(0.95); }
+  .ans-btn.correct{
+    background: #d9f5df; border-color: var(--success); color:#276a3b;
+  }
+  .ans-btn.incorrect{
+    background: #ffe1dc; border-color: var(--coral); color:#9c3327;
+  }
+  .ans-btn:disabled{ pointer-events:none; }
+
+  .feedback{
+    min-height: 30px;
+    font-weight:800;
+    font-size: 1.05rem;
+    color: var(--ink-soft);
+  }
+  .feedback.good{ color: var(--success); }
+  .feedback.bad{ color:#c9503f; }
+
+  /* ---------- End screens ---------- */
+  .result-emoji{ font-size: 4rem; margin-bottom: 6px; }
+  .result-title{
+    font-size: 1.8rem;
+    color: var(--river-dark);
+  }
+  .result-stats{
+    display:flex;
+    gap: 14px;
+    justify-content:center;
+    flex-wrap:wrap;
+    margin: 16px 0;
+  }
+  .stat-chip{
+    background:#eaf6ff;
+    border-radius: 16px;
+    padding: 12px 18px;
+    font-weight:800;
+    color: var(--river-dark);
+  }
+  .new-badge{
+    margin-top: 10px;
+    background:#fff6da;
+    border: 2px solid var(--sun);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    font-weight:700;
+    color:#8a6a12;
+  }
+
+  /* ---------- Achievements modal ---------- */
+  .overlay{
+    position:fixed; inset:0;
+    background: rgba(31,58,95,0.45);
+    display:flex; align-items:center; justify-content:center;
+    z-index: 50;
+    padding: 20px;
+  }
+  .modal{
+    background:#fff;
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    max-width: 480px;
+    width:100%;
+    max-height: 82vh;
+    overflow-y:auto;
+    box-shadow: var(--card-shadow);
+  }
+  .modal-head{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom: 14px;
+  }
+  .achv-list{ display:flex; flex-direction:column; gap:10px; }
+  .achv{
+    display:flex; align-items:center; gap:12px;
+    background:#f6faff;
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    text-align:left;
+  }
+  .achv.locked{ opacity:0.45; filter:grayscale(0.6); }
+  .achv .a-icon{ font-size:1.8rem; flex-shrink:0; }
+  .achv .a-name{ font-weight:800; font-size:1rem; }
+  .achv .a-desc{ font-size:0.85rem; color:var(--ink-soft); font-weight:600; }
+
+  .close-x{
+    background:#eef4fa; width:40px; height:40px; border-radius:50%;
+    font-size:1.2rem; font-weight:800; color:var(--ink-soft);
+  }
+
+  .bonus-toast{
+    position:fixed;
+    top: 90px; left:50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: var(--sun);
+    color:#7a5200;
+    font-weight:800;
+    padding: 12px 22px;
+    border-radius: 999px;
+    box-shadow: var(--card-shadow);
+    z-index: 60;
+    opacity:0;
+    transition: opacity .3s ease, transform .3s ease;
+    pointer-events:none;
+    font-family:'Baloo 2', sans-serif;
+  }
+  .bonus-toast.show{ opacity:1; transform: translateX(-50%) translateY(0); }
+
+  footer.credit{
+    margin-top: 4px;
+    font-size:0.8rem;
+    color: var(--ink-soft);
+    opacity:0.7;
+    text-align:center;
+  }
+
+  @media (max-width: 480px){
+    :root{ font-size:16.5px; }
+    .display.title{ font-size:2.3rem; }
+    .bear-hero{ font-size:4.3rem; }
+    .ans-btn{ font-size:1.6rem; min-height:68px; }
+    .scene-inner{ height:190px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="sun" aria-hidden="true"></div>
+<div class="cloud cloud1" aria-hidden="true"></div>
+<div class="cloud cloud2" aria-hidden="true"></div>
+
+<div id="app">
+
+  <!-- ===================== PANTALLA DE INICIO ===================== -->
+  <section id="screen-start" class="screen">
+    <div class="title-wrap">
+      <div class="logo-line">
+        <span class="display title">MateMate</span>
+      </div>
+      <div class="subtitle">¡Cuenta y cruza el puente!</div>
+    </div>
+
+    <div class="bear-hero" aria-hidden="true">🐻</div>
+
+    <div class="card">
+      <p class="story-text">
+        Toto el oso quiere cruzar el río para llegar a la merienda con sus amigos 🧺.
+        Cada vez que cuentes bien los objetos, Toto avanza un paso más sobre el puente.
+        ¡Ayúdalo a llegar hasta el final!
+      </p>
+    </div>
+
+    <div class="round-badge" id="start-round-badge">Aventura 1 de 5</div>
+
+    <button class="big-btn" id="btn-play">▶ Jugar</button>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+      <button class="ghost-btn" id="btn-open-achv-start">🏆 Ver logros</button>
+      <button class="ghost-btn" id="btn-full-reset">↺ Reiniciar todo</button>
+    </div>
+
+    <footer class="credit">Juego de correspondencia uno a uno · números del 1 al 10</footer>
+  </section>
+
+  <!-- ===================== PANTALLA DE JUEGO ===================== -->
+  <section id="screen-game" class="screen hidden">
+    <div class="topbar">
+      <div class="pill">
+        <span class="hearts" id="hearts-display" aria-live="polite"></span>
+      </div>
+      <div class="pill">⭐ <span id="stars-count">0</span></div>
+      <button class="icon-btn" id="btn-open-achv-game" title="Logros" aria-label="Ver logros">🏆</button>
+    </div>
+
+    <div class="q-progress" id="q-progress" aria-live="polite">Pregunta 1 de 10</div>
+
+    <div class="scene">
+      <div class="scene-inner">
+        <div class="shore left"><span class="shore-emoji">🌳</span></div>
+        <div class="shore right"><span class="shore-emoji">🧺</span></div>
+        <div class="river-wave" aria-hidden="true"></div>
+        <div class="bridge-rail" aria-hidden="true"></div>
+        <div class="planks" id="planks-row"></div>
+        <div class="character" id="character">🐻</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="q-prompt" id="q-prompt">¿Cuántos hay?</div>
+      <div class="objects-box" id="objects-box" aria-live="off"></div>
+      <div class="answers" id="answers-row"></div>
+      <div class="feedback" id="feedback" aria-live="assertive"></div>
+    </div>
+  </section>
+
+  <!-- ===================== PANTALLA DE VICTORIA (ronda) ===================== -->
+  <section id="screen-win" class="screen hidden">
+    <div class="card">
+      <div class="result-emoji">🎉</div>
+      <h2 class="result-title">¡Toto cruzó el puente!</h2>
+      <p class="story-text" style="margin-top:8px;">Llegaste a la merienda con tus amigos. ¡Excelente trabajo contando!</p>
+      <div class="result-stats">
+        <div class="stat-chip" id="win-stars">⭐ 0 estrellas</div>
+        <div class="stat-chip" id="win-round">Aventura 1 de 5</div>
+      </div>
+      <div id="win-new-achv" class="new-badge hidden"></div>
+    </div>
+    <button class="big-btn" id="btn-next-round">Siguiente aventura ▶</button>
+    <button class="ghost-btn" id="btn-win-menu">🏠 Menú principal</button>
+  </section>
+
+  <!-- ===================== PANTALLA "INTÉNTALO DE NUEVO" ===================== -->
+  <section id="screen-lose" class="screen hidden">
+    <div class="card">
+      <div class="result-emoji">💙</div>
+      <h2 class="result-title">¡Sigue practicando!</h2>
+      <p class="story-text" style="margin-top:8px;">Toto necesita un poco más de ayuda para cruzar. ¡Tú puedes lograrlo!</p>
+      <div class="result-stats">
+        <div class="stat-chip" id="lose-planks">🌉 0 pasos dados</div>
+      </div>
+    </div>
+    <button class="big-btn" id="btn-retry">🔁 Intentar de nuevo</button>
+    <button class="ghost-btn" id="btn-lose-menu">🏠 Menú principal</button>
+  </section>
+
+</div>
+
+<div class="bonus-toast" id="bonus-toast">💖 ¡Vida extra!</div>
+
+<!-- ===================== MODAL DE LOGROS ===================== -->
+<div class="overlay hidden" id="achv-overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>🏆 Logros</h2>
+      <button class="close-x" id="btn-close-achv" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="achv-list" id="achv-list"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- Datos base ---------------- */
+  var ITEM_POOL = ['🍎','🍌','🍇','🍊','🍓','🎈','⭐','🐶','🐱','🐟','🦆','🍪','🚗','🌸','⚽','🐝','🍉','🥕'];
+
+  var ACHIEVEMENTS = {
+    firstStep:  { icon:'🥇', name:'Primer paso',        desc:'Responde tu primera pregunta correctamente.' },
+    streak3:    { icon:'🔥', name:'Racha de 3',          desc:'Acierta 3 preguntas seguidas.' },
+    bridgeCrossed: { icon:'🌉', name:'Cruzaste el puente', desc:'Completa una aventura de 10 preguntas.' },
+    noErrors:   { icon:'✨', name:'Sin errores',          desc:'Cruza el puente sin perder ninguna vida.' },
+    extraLife:  { icon:'💖', name:'Vida extra',           desc:'Consigue una vida bonus.' },
+    expert3:    { icon:'🏅', name:'Experto en números',   desc:'Completa 3 aventuras.' },
+    master5:    { icon:'👑', name:'Maestro del puente',   desc:'Completa las 5 aventuras del banco de preguntas.' }
+  };
+
+  var state = {
+    bank: [],
+    roundIndex: 0,
+    roundsCompletedTotal: 0,
+    currentRoundQuestions: [],
+    qIndex: 0,
+    lives: 3,
+    maxLives: 5,
+    streak: 0,
+    stars: 0,
+    planksCrossed: 0,
+    roundHadError: false,
+    unlocked: {}
+  };
+
+  function shuffle(arr){
+    var a = arr.slice();
+    for(var i=a.length-1;i>0;i--){
+      var j = Math.floor(Math.random()*(i+1));
+      var tmp=a[i]; a[i]=a[j]; a[j]=tmp;
+    }
+    return a;
+  }
+
+  function buildBank(){
+    var counts = [];
+    for(var n=1;n<=10;n++){
+      for(var k=0;k<5;k++){ counts.push(n); }
+    }
+    counts = shuffle(counts);
+    return counts.map(function(n, idx){
+      return { id: idx, number: n, item: ITEM_POOL[Math.floor(Math.random()*ITEM_POOL.length)] };
+    });
+  }
+
+  function fullReset(){
+    state.bank = buildBank();
+    state.roundIndex = 0;
+    state.roundsCompletedTotal = 0;
+    state.stars = 0;
+    state.unlocked = {};
+  }
+
+  fullReset();
+
+  /* ---------------- Referencias DOM ---------------- */
+  var $ = function(id){ return document.getElementById(id); };
+  var screens = {
+    start: $('screen-start'),
+    game: $('screen-game'),
+    win: $('screen-win'),
+    lose: $('screen-lose')
+  };
+
+  function showScreen(name){
+    Object.keys(screens).forEach(function(k){ screens[k].classList.add('hidden'); });
+    screens[name].classList.remove('hidden');
+  }
+
+  /* ---------------- Logros ---------------- */
+  function unlock(key){
+    if(!state.unlocked[key]){
+      state.unlocked[key] = true;
+      return true;
+    }
+    return false;
+  }
+
+  function renderAchvList(){
+    var list = $('achv-list');
+    list.innerHTML = '';
+    Object.keys(ACHIEVEMENTS).forEach(function(key){
+      var a = ACHIEVEMENTS[key];
+      var got = !!state.unlocked[key];
+      var div = document.createElement('div');
+      div.className = 'achv' + (got ? '' : ' locked');
+      div.innerHTML = '<span class="a-icon">'+ (got ? a.icon : '🔒') +'</span>' +
+        '<div><div class="a-name">'+a.name+'</div><div class="a-desc">'+a.desc+'</div></div>';
+      list.appendChild(div);
+    });
+  }
+
+  function openAchv(){ renderAchvList(); $('achv-overlay').classList.remove('hidden'); }
+  function closeAchv(){ $('achv-overlay').classList.add('hidden'); }
+
+  $('btn-open-achv-start').addEventListener('click', openAchv);
+  $('btn-open-achv-game').addEventListener('click', openAchv);
+  $('btn-close-achv').addEventListener('click', closeAchv);
+  $('achv-overlay').addEventListener('click', function(e){ if(e.target === this) closeAchv(); });
+
+  var bonusTimer = null;
+  function showBonusToast(){
+    var t = $('bonus-toast');
+    t.classList.add('show');
+    clearTimeout(bonusTimer);
+    bonusTimer = setTimeout(function(){ t.classList.remove('show'); }, 1600);
+  }
+
+  /* ---------------- Render de vidas / estrellas ---------------- */
+  function renderHearts(){
+    var wrap = $('hearts-display');
+    var out = '';
+    for(var i=0;i<state.maxLives;i++){
+      if(i < state.lives) out += '<span>❤️</span>';
+      else out += '<span class="heart-empty">🤍</span>';
+    }
+    wrap.innerHTML = out;
+  }
+
+  function renderStars(){
+    $('stars-count').textContent = state.stars;
+  }
+
+  /* ---------------- Puente / planks ---------------- */
+  function renderPlanks(){
+    var row = $('planks-row');
+    row.innerHTML = '';
+    for(var i=0;i<10;i++){
+      var p = document.createElement('div');
+      p.className = 'plank' + (i < state.planksCrossed ? ' done' : '');
+      p.innerHTML = '<span class="mark">✔</span>';
+      row.appendChild(p);
+    }
+    positionCharacter();
+  }
+
+  function positionCharacter(){
+    var el = $('character');
+    var total = 12; // 1 shore-left + 10 planks + 1 shore-right
+    var slot = state.planksCrossed + 0.6; // avanza dentro del carril del puente
+    var pct = ((slot) / total) * 100;
+    el.style.left = pct + '%';
+  }
+
+  /* ---------------- Preguntas ---------------- */
+  function startRound(){
+    var start = state.roundIndex * 10;
+    state.currentRoundQuestions = shuffle(state.bank.slice(start, start + 10));
+    state.qIndex = 0;
+    state.lives = 3;
+    state.streak = 0;
+    state.planksCrossed = 0;
+    state.roundHadError = false;
+
+    $('start-round-badge').textContent = 'Aventura ' + (state.roundIndex+1) + ' de 5';
+
+    showScreen('game');
+    renderHearts();
+    renderStars();
+    renderPlanks();
+    showQuestion();
+  }
+
+  function buildDistractors(correct){
+    var pool = [];
+    for(var i=1;i<=10;i++){ if(i!==correct) pool.push(i); }
+    pool = shuffle(pool);
+    var picks = [];
+    var near = pool.filter(function(n){ return Math.abs(n-correct)<=2; });
+    var far = pool.filter(function(n){ return Math.abs(n-correct)>2; });
+    var ordered = shuffle(near).concat(shuffle(far));
+    picks = ordered.slice(0,3);
+    var options = picks.concat([correct]);
+    return shuffle(options);
+  }
+
+  function showQuestion(){
+    var q = state.currentRoundQuestions[state.qIndex];
+    $('q-progress').textContent = 'Pregunta ' + (state.qIndex+1) + ' de 10';
+    $('q-prompt').textContent = '¿Cuántos ' + q.item + ' hay?';
+    $('feedback').textContent = '';
+    $('feedback').className = 'feedback';
+
+    var box = $('objects-box');
+    box.innerHTML = '';
+    box.setAttribute('aria-label', q.number + ' ' + q.item);
+    for(var i=0;i<q.number;i++){
+      var s = document.createElement('span');
+      s.className = 'obj';
+      s.style.animationDelay = (i*0.05)+'s';
+      s.textContent = q.item;
+      box.appendChild(s);
+    }
+
+    var options = buildDistractors(q.number);
+    var ansRow = $('answers-row');
+    ansRow.innerHTML = '';
+    options.forEach(function(n){
+      var b = document.createElement('button');
+      b.className = 'ans-btn';
+      b.textContent = n;
+      b.setAttribute('aria-label', 'Responder ' + n);
+      b.addEventListener('click', function(){ handleAnswer(this, q.number); });
+      ansRow.appendChild(b);
+    });
+  }
+
+  var firstCorrectEver = false;
+
+  function handleAnswer(btnEl, correctNumber){
+    var chosen = parseInt(btnEl.textContent, 10);
+    var allBtns = $('answers-row').querySelectorAll('.ans-btn');
+    allBtns.forEach(function(b){ b.disabled = true; });
+
+    var fb = $('feedback');
+
+    if(chosen === correctNumber){
+      btnEl.classList.add('correct');
+      fb.textContent = '¡Muy bien! 🎉';
+      fb.className = 'feedback good';
+
+      state.stars++;
+      state.streak++;
+      state.planksCrossed++;
+      renderStars();
+      renderPlanks();
+
+      var char = $('character');
+      char.classList.remove('sad');
+      char.classList.add('happy');
+      setTimeout(function(){ char.classList.remove('happy'); }, 500);
+
+      if(!firstCorrectEver){ firstCorrectEver = true; unlock('firstStep'); }
+      if(state.streak >= 3 && state.streak % 3 === 0){
+        unlock('streak3');
+        if(state.lives < state.maxLives){
+          state.lives++;
+          unlock('extraLife');
+          renderHearts();
+          showBonusToast();
+        }
+      }
+
+      setTimeout(function(){
+        state.qIndex++;
+        if(state.qIndex >= 10){
+          roundComplete();
+        } else {
+          showQuestion();
+        }
+      }, 700);
+
+    } else {
+      btnEl.classList.add('incorrect');
+      allBtns.forEach(function(b){
+        if(parseInt(b.textContent,10) === correctNumber) b.classList.add('correct');
+      });
+      fb.textContent = 'Casi... ¡tú puedes! Es ' + correctNumber + '.';
+      fb.className = 'feedback bad';
+
+      state.streak = 0;
+      state.lives--;
+      state.roundHadError = true;
+      renderHearts();
+
+      var char2 = $('character');
+      char2.classList.add('sad');
+      setTimeout(function(){ char2.classList.remove('sad'); }, 450);
+
+      setTimeout(function(){
+        if(state.lives <= 0){
+          gameOver();
+        } else {
+          showQuestion(); // misma ronda, nueva variante para practicar
+        }
+      }, 1400);
+    }
+  }
+
+  function roundComplete(){
+    state.roundsCompletedTotal++;
+    var newly = [];
+    if(unlock('bridgeCrossed')) newly.push(ACHIEVEMENTS.bridgeCrossed);
+    if(!state.roundHadError && unlock('noErrors')) newly.push(ACHIEVEMENTS.noErrors);
+    if(state.roundsCompletedTotal >= 3 && unlock('expert3')) newly.push(ACHIEVEMENTS.expert3);
+    if(state.roundsCompletedTotal >= 5 && unlock('master5')) newly.push(ACHIEVEMENTS.master5);
+
+    $('win-stars').textContent = '⭐ ' + state.stars + ' estrellas';
+    $('win-round').textContent = 'Aventura ' + (state.roundIndex+1) + ' de 5 completada';
+
+    var newBox = $('win-new-achv');
+    if(newly.length){
+      newBox.classList.remove('hidden');
+      newBox.innerHTML = '¡Nuevo logro! ' + newly.map(function(a){ return a.icon+' '+a.name; }).join(' · ');
+    } else {
+      newBox.classList.add('hidden');
+    }
+
+    showScreen('win');
+  }
+
+  function gameOver(){
+    $('lose-planks').textContent = '🌉 ' + state.planksCrossed + ' pasos dados';
+    showScreen('lose');
+  }
+
+  /* ---------------- Botones de navegación ---------------- */
+  $('btn-play').addEventListener('click', startRound);
+
+  $('btn-next-round').addEventListener('click', function(){
+    state.roundIndex = (state.roundIndex + 1) % 5;
+    if(state.roundIndex === 0){
+      state.bank = buildBank(); // nueva variedad al completar las 5 aventuras
+    }
+    startRound();
+  });
+
+  $('btn-win-menu').addEventListener('click', function(){
+    $('start-round-badge').textContent = 'Aventura ' + (state.roundIndex+1) + ' de 5';
+    showScreen('start');
+  });
+
+  $('btn-retry').addEventListener('click', startRound);
+
+  $('btn-lose-menu').addEventListener('click', function(){
+    showScreen('start');
+  });
+
+  $('btn-full-reset').addEventListener('click', function(){
+    fullReset();
+    $('start-round-badge').textContent = 'Aventura 1 de 5';
+    showScreen('start');
+  });
+
+})();
+</script>
+</body>
+</html>
